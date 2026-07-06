@@ -189,6 +189,29 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual((527, 178), mapped[0]["board_origin"])
         self.assertEqual((46.5, 46.5), mapped[0]["cell_size"])
 
+    def test_maps_tape_tab_and_filter_button_controls(self):
+        from src.features.drive_assembly.page_mapping import map_page_controls
+
+        controls = map_page_controls()
+
+        self.assertEqual((240, 309), controls["tape_tab"])
+        self.assertEqual((111, 1347), controls["filter_button"])
+        self.assertEqual(
+            [
+                {"name": "tape_tab", "position": (240, 309)},
+                {"name": "filter_button", "position": (111, 1347)},
+            ],
+            controls["click_sequence"],
+        )
+
+    def test_scales_tape_filter_controls_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_page_controls
+
+        controls = map_page_controls(screen_size=(1280, 720))
+
+        self.assertEqual((120, 155), controls["tape_tab"])
+        self.assertEqual((56, 674), controls["filter_button"])
+
 
 if __name__ == "__main__":
     unittest.main()

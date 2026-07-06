@@ -10,6 +10,10 @@ from typing import Any
 REFERENCE_SCREEN_SIZE = (2560, 1440)
 DEFAULT_BOARD_ORIGIN = (1034.0, 315.0)
 DEFAULT_CELL_SIZE = (93.0, 93.0)
+DEFAULT_PAGE_CONTROLS = {
+    "tape_tab": (240.0, 309.0),
+    "filter_button": (111.0, 1347.0),
+}
 
 
 @dataclass(frozen=True)
@@ -50,6 +54,26 @@ def map_blocks_to_page(
 
     page = calibration.scaled(screen_size, content_rect)
     return [_map_block_to_page(block, page) for block in blocks]
+
+
+def map_page_controls(
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Return page control pixel positions for opening tape filters."""
+
+    left, top, content_width, content_height = _content_rect_for(screen_size, REFERENCE_SCREEN_SIZE, content_rect)
+    scale_x = content_width / REFERENCE_SCREEN_SIZE[0]
+    scale_y = content_height / REFERENCE_SCREEN_SIZE[1]
+    controls = {
+        name: (_round_half_up(left + x * scale_x), _round_half_up(top + y * scale_y))
+        for name, (x, y) in DEFAULT_PAGE_CONTROLS.items()
+    }
+    controls["click_sequence"] = [
+        {"name": "tape_tab", "position": controls["tape_tab"]},
+        {"name": "filter_button", "position": controls["filter_button"]},
+    ]
+    return controls
 
 
 def _content_rect_for(
