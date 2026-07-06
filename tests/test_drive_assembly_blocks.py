@@ -230,6 +230,58 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         self.assertEqual((1034, 197), controls["set_select"])
 
+    def test_maps_tape_set_selection_by_set_name(self):
+        from src.features.drive_assembly.page_mapping import map_tape_set_selection
+
+        selection = map_tape_set_selection("森林萤火之心")
+
+        self.assertEqual((532, 727), selection["set_option"])
+        self.assertEqual((1564, 1186), selection["confirm_filter"])
+        self.assertEqual(
+            [
+                {"name": "set_option", "set_name": "森林萤火之心", "position": (532, 727)},
+                {"name": "confirm_filter", "position": (1564, 1186)},
+            ],
+            selection["selection_sequence"],
+        )
+
+    def test_maps_all_visible_tape_sets_from_filter_dialog(self):
+        from src.features.drive_assembly.page_mapping import map_tape_set_selection
+
+        expected = {
+            "迪亚波罗斯": (532, 493),
+            "真红：双生蝶": (762, 493),
+            "守卫王国": (994, 493),
+            "小小大冒险": (1225, 493),
+            "森林萤火之心": (532, 727),
+            "街头拳王": (762, 727),
+            "影之信条": (994, 727),
+            "音速蓝刺猬": (1225, 727),
+            "恶魔之血·诅咒": (532, 960),
+            "失落光芒": (762, 960),
+            "缇娅的夜间酒馆": (994, 960),
+            "静谧山庄": (1225, 960),
+        }
+
+        self.assertEqual(
+            expected,
+            {set_name: map_tape_set_selection(set_name)["set_option"] for set_name in expected},
+        )
+
+    def test_scales_tape_set_selection_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_tape_set_selection
+
+        selection = map_tape_set_selection("失落光芒", screen_size=(1280, 720))
+
+        self.assertEqual((381, 480), selection["set_option"])
+        self.assertEqual((782, 593), selection["confirm_filter"])
+
+    def test_rejects_unknown_tape_set_selection(self):
+        from src.features.drive_assembly.page_mapping import map_tape_set_selection
+
+        with self.assertRaisesRegex(ValueError, "未知套装"):
+            map_tape_set_selection("不存在的套装")
+
 
 if __name__ == "__main__":
     unittest.main()

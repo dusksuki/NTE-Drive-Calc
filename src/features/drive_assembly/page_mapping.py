@@ -17,6 +17,23 @@ DEFAULT_PAGE_CONTROLS = {
 DEFAULT_TAPE_FILTER_CONTROLS = {
     "set_select": (2067.0, 393.0),
 }
+DEFAULT_TAPE_SET_DIALOG_CONTROLS = {
+    "confirm_filter": (1564.0, 1186.0),
+}
+DEFAULT_TAPE_SET_OPTIONS = {
+    "迪亚波罗斯": (532.0, 493.0),
+    "真红：双生蝶": (762.0, 493.0),
+    "守卫王国": (994.0, 493.0),
+    "小小大冒险": (1225.0, 493.0),
+    "森林萤火之心": (532.0, 727.0),
+    "街头拳王": (762.0, 727.0),
+    "影之信条": (994.0, 727.0),
+    "音速蓝刺猬": (1225.0, 727.0),
+    "恶魔之血·诅咒": (532.0, 960.0),
+    "失落光芒": (762.0, 960.0),
+    "缇娅的夜间酒馆": (994.0, 960.0),
+    "静谧山庄": (1225.0, 960.0),
+}
 
 
 @dataclass(frozen=True)
@@ -84,6 +101,33 @@ def map_tape_filter_controls(
         {"name": "set_select", "position": controls["set_select"]},
     ]
     return controls
+
+
+def map_tape_set_selection(
+    set_name: str,
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Return click positions for selecting a tape set in the set filter dialog."""
+
+    normalized_name = str(set_name).strip()
+    if normalized_name not in DEFAULT_TAPE_SET_OPTIONS:
+        available = "、".join(DEFAULT_TAPE_SET_OPTIONS)
+        raise ValueError(f"未知套装: {set_name}。可用套装: {available}")
+    set_option = _scale_controls({normalized_name: DEFAULT_TAPE_SET_OPTIONS[normalized_name]}, screen_size, content_rect)[
+        normalized_name
+    ]
+    controls = _scale_controls(DEFAULT_TAPE_SET_DIALOG_CONTROLS, screen_size, content_rect)
+    result = {
+        "set_name": normalized_name,
+        "set_option": set_option,
+        "confirm_filter": controls["confirm_filter"],
+    }
+    result["selection_sequence"] = [
+        {"name": "set_option", "set_name": normalized_name, "position": result["set_option"]},
+        {"name": "confirm_filter", "position": result["confirm_filter"]},
+    ]
+    return result
 
 
 def _scale_controls(
