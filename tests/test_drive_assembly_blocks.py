@@ -51,7 +51,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual(1, blocks[3]["up_count"])
         self.assertEqual("drive-d", blocks[3]["drive"]["uid"])
         self.assertEqual("角色A", blocks[0]["blueprint_role_name"])
-        self.assertEqual(88.8, blocks[0]["blueprint_priority"])
+        self.assertNotIn("blueprint_priority", blocks[0])
         self.assertEqual("H_2", blocks[0]["drive_type"])
         self.assertEqual("S_4", blocks[3]["drive_type"])
 
@@ -91,7 +91,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         self.assertEqual("custom-type", blocks[0]["drive_type"])
 
-    def test_uses_higher_scores_as_higher_blueprint_priority(self):
+    def test_omits_blueprint_priority_even_when_score_or_priority_exists(self):
         from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
 
         state = {
@@ -102,6 +102,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
             },
             "角色B": {
                 "score": 12.0,
+                "priority": 9,
                 "blueprint_layout": [["B"]],
                 "equipped_drives": [{"uid": "drive-b"}],
             },
@@ -110,23 +111,8 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         blocks = extract_drive_blocks_from_state(state)
 
         self.assertEqual(["角色A", "角色B"], [block["blueprint_role_name"] for block in blocks])
-        self.assertEqual([42.5, 12.0], [block["blueprint_priority"] for block in blocks])
-        self.assertGreater(blocks[0]["blueprint_priority"], blocks[1]["blueprint_priority"])
-
-    def test_falls_back_to_saved_priority_when_score_is_missing(self):
-        from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
-
-        state = {
-            "角色A": {
-                "priority": 2,
-                "blueprint_layout": [["A"]],
-                "equipped_drives": [{"uid": "drive-a"}],
-            }
-        }
-
-        blocks = extract_drive_blocks_from_state(state)
-
-        self.assertEqual(2, blocks[0]["blueprint_priority"])
+        self.assertNotIn("blueprint_priority", blocks[0])
+        self.assertNotIn("blueprint_priority", blocks[1])
 
     def test_uses_empty_top_left_anchor_for_trap_v_and_h_blocks(self):
         from src.features.drive_assembly.blocks import extract_drive_blocks_from_state

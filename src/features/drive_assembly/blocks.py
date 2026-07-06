@@ -36,7 +36,6 @@ def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[s
         board = _normalized_board(role_state.get("blueprint_layout"))
         if not board:
             continue
-        blueprint_priority = _blueprint_priority_for(role_state)
         drives = [drive for drive in role_state.get("equipped_drives", []) or [] if isinstance(drive, dict)]
         for block_index, matrix_name in enumerate(_matrix_names_in_scan_order(board)):
             cells = _cells_for_name(board, matrix_name)
@@ -46,7 +45,6 @@ def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[s
                 "block_id": next_id,
                 "role_name": role_name,
                 "blueprint_role_name": role_name,
-                "blueprint_priority": blueprint_priority,
                 "matrix_name": matrix_name,
                 "drive_type": drive_type,
                 "cells": cells,
@@ -82,16 +80,6 @@ def _cell_name(cell: Any) -> str:
 
 def _is_occupied(cell: str) -> bool:
     return str(cell) not in EMPTY_CELLS
-
-
-def _blueprint_priority_for(role_state: dict[str, Any]) -> Any:
-    for key in ("total_score", "score", "blueprint_score"):
-        if key in role_state:
-            return role_state.get(key)
-    for key in ("blueprint_priority", "priority", "sort_priority"):
-        if key in role_state:
-            return role_state.get(key)
-    return None
 
 
 def _drive_type_for(drives: list[dict[str, Any]], block_index: int, matrix_name: str) -> str:
