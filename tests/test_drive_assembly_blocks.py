@@ -147,6 +147,46 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual(2, trap_v["left_count"])
         self.assertEqual(1, trap_v["up_count"])
 
+    def test_maps_block_centroids_to_default_2k_page_pixels(self):
+        from src.features.drive_assembly.page_mapping import map_blocks_to_page
+
+        blocks = [
+            {
+                "block_id": 1,
+                "cells": [(1, 2), (1, 3), (2, 2)],
+                "top_left": (1, 2),
+            }
+        ]
+
+        mapped = map_blocks_to_page(blocks)
+
+        self.assertEqual((1.333333, 2.333333), mapped[0]["grid_centroid"])
+        self.assertEqual((1205, 393), mapped[0]["pixel_position"])
+        self.assertEqual((1034, 315), mapped[0]["board_origin"])
+        self.assertEqual((93, 93), mapped[0]["cell_size"])
+
+    def test_scales_page_mapping_to_other_16_9_screen_sizes(self):
+        from src.features.drive_assembly.page_mapping import map_blocks_to_page
+
+        blocks = [{"block_id": 1, "cells": [(1, 1)], "top_left": (1, 1)}]
+
+        mapped = map_blocks_to_page(blocks, screen_size=(1280, 720))
+
+        self.assertEqual((540, 181), mapped[0]["pixel_position"])
+        self.assertEqual((517, 158), mapped[0]["board_origin"])
+        self.assertEqual((46.5, 46.5), mapped[0]["cell_size"])
+
+    def test_page_mapping_uses_content_rect_offsets_for_windowed_clients(self):
+        from src.features.drive_assembly.page_mapping import map_blocks_to_page
+
+        blocks = [{"block_id": 1, "cells": [(1, 1)], "top_left": (1, 1)}]
+
+        mapped = map_blocks_to_page(blocks, screen_size=(1920, 1080), content_rect=(10, 20, 1280, 720))
+
+        self.assertEqual((550, 201), mapped[0]["pixel_position"])
+        self.assertEqual((527, 178), mapped[0]["board_origin"])
+        self.assertEqual((46.5, 46.5), mapped[0]["cell_size"])
+
 
 if __name__ == "__main__":
     unittest.main()

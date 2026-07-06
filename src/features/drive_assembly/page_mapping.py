@@ -1,0 +1,133 @@
+# 将装配块图纸坐标映射到实际装配页面像素坐标。
+"""Map drive assembly blocks from blueprint grid coordinates to page pixels."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+
+REFERENCE_SCREEN_SIZE = (2560, 1440)
+DEFAULT_BOARD_ORIGIN = (1034.0, 315.0)
+DEFAULT_CELL_SIZE = (93.0, 93.0)
+
+
+@dataclass(frozen=True)
+class PageCalibration:
+    """Pixel calibration for the 5x5 assembly board."""
+
+    reference_screen_size: tuple[int, int] = REFERENCE_SCREEN_SIZE
+    board_origin: tuple[float, float] = DEFAULT_BOARD_ORIGIN
+    cell_size: tuple[float, float] = DEFAULT_CELL_SIZE
+
+    def scaled(
+        self,
+        screen_size: tuple[int, int] | None = None,
+        content_rect: tuple[int, int, int, int] | None = None,
+    ) -> "PageCalibration":
+        if screen_size is None and content_rect is None:
+            return self
+        left, top, content_width, content_height = _content_rect_for(screen_size, self.reference_screen_size, content_rect)
+        scale_x = content_width / self.reference_screen_size[0]
+        scale_y = content_height / self.reference_screen_size[1]
+        return PageCalibration(
+            reference_screen_size=(content_width, content_height),
+            board_origin=(left + self.board_origin[0] * scale_x, top + self.board_origin[1] * scale_y),
+            cell_size=(self.cell_size[0] * scale_x, self.cell_size[1] * scale_y),
+        )
+
+
+DEFAULT_PAGE_CALIBRATION = PageCalibration()
+
+
+def map_blocks_to_page(
+    blocks: list[dict[str, Any]],
+    screen_size: tuple[int, int] | None = None,
+    calibration: PageCalibration = DEFAULT_PAGE_CALIBRATION,
+    content_rect: tuple[int, int, int, int] | None = None,
+) -> list[dict[str, Any]]:
+    """Return copies of assembly blocks with centroid and pixel coordinates."""
+
+    page = calibration.scaled(screen_size, content_rect)
+    return [_map_block_to_page(block, page) for block in blocks]
+
+
+def _content_rect_for(
+    screen_size: tuple[int, int] | None,
+    reference_size: tuple[int, int],
+    content_rect: tuple[int, int, int, int] | None,
+) -> tuple[int, int, int, int]:
+    if content_rect is not None:
+        return content_rect
+    if screen_size is None:
+        return 0, 0, reference_size[0], reference_size[1]
+    return _fit_content_rect(screen_size[0], screen_size[1], reference_size)
+
+
+def _fit_content_rect(target_width: int, target_height: int, base_size: tuple[int, int]) -> tuple[int, int, int, int]:
+    base_w, base_h = base_size
+    base_aspect = base_w / base_h
+    target_aspect = target_width / target_height
+    if target_aspect >= base_aspect:
+        content_height = target_height
+        content_width = round(content_height * base_aspect)
+        left = round((target_width - content_width) / 2)
+        top = 0
+    else:
+        content_width = target_width
+        content_height = round(content_width / base_aspect)
+        left = 0
+        top = round((target_height - content_height) / 2)
+    return left, top, max(1, content_width), max(1, content_height)
+
+
+def _map_block_to_page(block: dict[str, Any], calibration: PageCalibration) -> dict[str, Any]:
+    cells = _cells(block)
+    centroid = _grid_centroid(cells)
+    mapped = dict(block)
+    mapped["grid_centroid"] = centroid
+    mapped["pixel_position"] = _pixel_for_centroid(centroid, calibration)
+    mapped["board_origin"] = _round_pair(calibration.board_origin)
+    mapped["cell_size"] = _clean_pair(calibration.cell_size)
+    return mapped
+
+
+def _cells(block: dict[str, Any]) -> list[tuple[int, int]]:
+    cells = block.get("cells", [])
+    return [(int(row), int(col)) for row, col in cells]
+
+
+def _grid_centroid(cells: list[tuple[int, int]]) -> tuple[float, float]:
+    if not cells:
+        raise ValueError("assembly block has no cells")
+    row = sum(cell[0] for cell in cells) / len(cells)
+    col = sum(cell[1] for cell in cells) / len(cells)
+    return (round(row, 6), round(col, 6))
+
+
+def _pixel_for_centroid(centroid: tuple[float, float], calibration: PageCalibration) -> tuple[int, int]:
+    row, col = centroid
+    origin_x, origin_y = calibration.board_origin
+    cell_w, cell_h = calibration.cell_size
+    x = origin_x + (col - 0.5) * cell_w
+    y = origin_y + (row - 0.5) * cell_h
+    return (_round_half_up(x), _round_half_up(y))
+
+
+def _round_pair(values: tuple[float, float]) -> tuple[int, int]:
+    return (_round_half_up(values[0]), _round_half_up(values[1]))
+
+
+def _clean_pair(values: tuple[float, float]) -> tuple[float | int, float | int]:
+    return (_clean_number(values[0]), _clean_number(values[1]))
+
+
+def _clean_number(value: float) -> float | int:
+    rounded = round(value, 6)
+    if rounded.is_integer():
+        return int(rounded)
+    return rounded
+
+
+def _round_half_up(value: float) -> int:
+    return int(value + 0.5001)
