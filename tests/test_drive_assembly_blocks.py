@@ -1,0 +1,75 @@
+# 验证已保存驱动盘矩阵可转换为装配块坐标数据。
+"""Tests for extracting assembly blocks from saved equipped_state data."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class DriveAssemblyBlockTests(unittest.TestCase):
+    def test_extracts_numbered_blocks_with_board_relative_offsets(self):
+        from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
+
+        state = {
+            "角色A": {
+                "blueprint_layout": [
+                    ["0", "A", "A", "XX", "C"],
+                    ["B", "A", "0", "C", "C"],
+                    ["B", "0", "D", "D", "0"],
+                    ["0", "0", "0", "D", "0"],
+                    ["E", "E", "0", "0", "0"],
+                ],
+                "equipped_drives": [
+                    {"uid": "drive-a", "shape_id": "A"},
+                    {"uid": "drive-c", "shape_id": "C"},
+                    {"uid": "drive-b", "shape_id": "B"},
+                    {"uid": "drive-d", "shape_id": "D"},
+                    {"uid": "drive-e", "shape_id": "E"},
+                ],
+            }
+        }
+
+        blocks = extract_drive_blocks_from_state(state)
+
+        self.assertEqual(["A", "C", "B", "D", "E"], [block["matrix_name"] for block in blocks])
+        self.assertEqual([1, 2, 3, 4, 5], [block["block_id"] for block in blocks])
+        self.assertEqual([(1, 2), (1, 3), (2, 2)], blocks[0]["cells"])
+        self.assertEqual((1, 2), blocks[0]["top_left"])
+        self.assertEqual(0, blocks[0]["left_count"])
+        self.assertEqual(0, blocks[0]["up_count"])
+        self.assertEqual((1, 5), blocks[1]["top_left"])
+        self.assertEqual(2, blocks[1]["left_count"])
+        self.assertEqual(0, blocks[1]["up_count"])
+        self.assertEqual((2, 1), blocks[2]["top_left"])
+        self.assertEqual(0, blocks[2]["left_count"])
+        self.assertEqual(0, blocks[2]["up_count"])
+        self.assertEqual((3, 3), blocks[3]["top_left"])
+        self.assertEqual(1, blocks[3]["left_count"])
+        self.assertEqual(1, blocks[3]["up_count"])
+        self.assertEqual("drive-d", blocks[3]["drive"]["uid"])
+
+    def test_loads_blocks_from_equipped_state_file(self):
+        from src.features.drive_assembly.blocks import load_drive_blocks
+
+        state = {
+            "角色A": {
+                "blueprint_layout": [["X", "Z"], ["X", "Y"]],
+                "equipped_drives": [{"uid": "drive-x"}, {"uid": "drive-y"}],
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "equipped_state.json"
+            path.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+
+            blocks = load_drive_blocks(path)
+
+        self.assertEqual(["X", "Z", "Y"], [block["matrix_name"] for block in blocks])
+        self.assertEqual((1, 1), blocks[0]["top_left"])
+        self.assertEqual((2, 2), blocks[2]["top_left"])
+        self.assertEqual(1, blocks[2]["left_count"])
+        self.assertEqual(1, blocks[2]["up_count"])
+
+
+if __name__ == "__main__":
+    unittest.main()

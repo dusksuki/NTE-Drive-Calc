@@ -1,0 +1,116 @@
+# 从已保存配装矩阵提取驱动块坐标和棋盘相对位置。
+"""Extract numbered drive blocks from equipped_state blueprint layouts."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+
+EMPTY_CELLS = {"", "0", "0.0", "XX", "-1", "None", "none", "null"}
+
+
+def load_drive_blocks(equipped_state_path: str | Path) -> list[dict[str, Any]]:
+    """Read an equipped_state JSON file and return extracted drive blocks."""
+
+    path = Path(equipped_state_path)
+    with open(path, "r", encoding="utf-8") as file:
+        state = json.load(file)
+    return extract_drive_blocks_from_state(state)
+
+
+def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Return numbered drive blocks from saved role blueprint layouts.
+
+    Coordinates are 1-based with the board's top-left cell represented as
+    ``(1, 1)``. The left/up counts are board-relative occupied-cell counts for
+    the block anchor cell, not counts within the block itself.
+    """
+
+    blocks: list[dict[str, Any]] = []
+    next_id = 1
+    for role_name, role_state in (state or {}).items():
+        if not isinstance(role_state, dict):
+            continue
+        board = _normalized_board(role_state.get("blueprint_layout"))
+        if not board:
+            continue
+        drives = [drive for drive in role_state.get("equipped_drives", []) or [] if isinstance(drive, dict)]
+        for block_index, matrix_name in enumerate(_matrix_names_in_scan_order(board)):
+            cells = _cells_for_name(board, matrix_name)
+            top_left = min(cells, key=lambda cell: (cell[0], cell[1]))
+            block = {
+                "block_id": next_id,
+                "role_name": role_name,
+                "matrix_name": matrix_name,
+                "cells": cells,
+                "top_left": top_left,
+                "left_count": _occupied_left_count(board, top_left),
+                "up_count": _occupied_up_count(board, top_left),
+            }
+            if block_index < len(drives):
+                block["drive"] = drives[block_index]
+            blocks.append(block)
+            next_id += 1
+    return blocks
+
+
+def _normalized_board(raw_board: Any) -> list[list[str]]:
+    if not isinstance(raw_board, list):
+        return []
+    board: list[list[str]] = []
+    for row in raw_board:
+        if not isinstance(row, list):
+            continue
+        board.append([_cell_name(cell) for cell in row])
+    return board
+
+
+def _cell_name(cell: Any) -> str:
+    if cell == -1:
+        return "XX"
+    if cell == 0:
+        return "0"
+    return str(cell)
+
+
+def _is_occupied(cell: str) -> bool:
+    return str(cell) not in EMPTY_CELLS
+
+
+def _matrix_names_in_scan_order(board: list[list[str]]) -> list[str]:
+    seen = set()
+    names: list[str] = []
+    for row in board:
+        for cell in row:
+            if not _is_occupied(cell) or cell in seen:
+                continue
+            seen.add(cell)
+            names.append(cell)
+    return names
+
+
+def _cells_for_name(board: list[list[str]], matrix_name: str) -> list[tuple[int, int]]:
+    cells: list[tuple[int, int]] = []
+    for row_index, row in enumerate(board, start=1):
+        for col_index, cell in enumerate(row, start=1):
+            if cell == matrix_name:
+                cells.append((row_index, col_index))
+    return cells
+
+
+def _occupied_left_count(board: list[list[str]], top_left: tuple[int, int]) -> int:
+    row, col = top_left
+    if row < 1 or row > len(board):
+        return 0
+    return sum(1 for cell in board[row - 1][: col - 1] if _is_occupied(cell))
+
+
+def _occupied_up_count(board: list[list[str]], top_left: tuple[int, int]) -> int:
+    row, col = top_left
+    count = 0
+    for board_row in board[: row - 1]:
+        if col - 1 < len(board_row) and _is_occupied(board_row[col - 1]):
+            count += 1
+    return count
