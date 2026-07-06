@@ -21,11 +21,11 @@ class DriveAssemblyBlockTests(unittest.TestCase):
                     ["E", "E", "0", "0", "0"],
                 ],
                 "equipped_drives": [
-                    {"uid": "drive-a", "shape_id": "A"},
-                    {"uid": "drive-c", "shape_id": "C"},
-                    {"uid": "drive-b", "shape_id": "B"},
-                    {"uid": "drive-d", "shape_id": "D"},
-                    {"uid": "drive-e", "shape_id": "E"},
+                    {"uid": "drive-a", "shape_id": "H_2"},
+                    {"uid": "drive-c", "shape_id": "L_3"},
+                    {"uid": "drive-b", "shape_id": "V_2"},
+                    {"uid": "drive-d", "shape_id": "S_4"},
+                    {"uid": "drive-e", "shape_id": "I_2"},
                 ],
             }
         }
@@ -48,6 +48,8 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual(1, blocks[3]["left_count"])
         self.assertEqual(1, blocks[3]["up_count"])
         self.assertEqual("drive-d", blocks[3]["drive"]["uid"])
+        self.assertEqual("H_2", blocks[0]["drive_type"])
+        self.assertEqual("S_4", blocks[3]["drive_type"])
 
     def test_loads_blocks_from_equipped_state_file(self):
         from src.features.drive_assembly.blocks import load_drive_blocks
@@ -69,6 +71,21 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual((2, 2), blocks[2]["top_left"])
         self.assertEqual(1, blocks[2]["left_count"])
         self.assertEqual(1, blocks[2]["up_count"])
+        self.assertEqual("Y", blocks[2]["drive_type"])
+
+    def test_prefers_saved_drive_type_field_when_present(self):
+        from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
+
+        state = {
+            "角色A": {
+                "blueprint_layout": [["A"]],
+                "equipped_drives": [{"uid": "drive-a", "drive_type": "custom-type", "shape_id": "H_2"}],
+            }
+        }
+
+        blocks = extract_drive_blocks_from_state(state)
+
+        self.assertEqual("custom-type", blocks[0]["drive_type"])
 
 
 if __name__ == "__main__":

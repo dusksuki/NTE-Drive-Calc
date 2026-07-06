@@ -44,6 +44,7 @@ def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[s
                 "block_id": next_id,
                 "role_name": role_name,
                 "matrix_name": matrix_name,
+                "drive_type": _drive_type_for(drives, block_index, matrix_name),
                 "cells": cells,
                 "top_left": top_left,
                 "left_count": _occupied_left_count(board, top_left),
@@ -77,6 +78,17 @@ def _cell_name(cell: Any) -> str:
 
 def _is_occupied(cell: str) -> bool:
     return str(cell) not in EMPTY_CELLS
+
+
+def _drive_type_for(drives: list[dict[str, Any]], block_index: int, matrix_name: str) -> str:
+    if block_index >= len(drives):
+        return matrix_name
+    drive = drives[block_index]
+    for key in ("drive_type", "shape_id", "type"):
+        value = drive.get(key)
+        if value:
+            return str(value)
+    return matrix_name
 
 
 def _matrix_names_in_scan_order(board: list[list[str]]) -> list[str]:
