@@ -321,6 +321,33 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "未知品质"):
             map_tape_filter_refinement(["红色"])
 
+    def test_maps_main_stat_scroll_to_second_page(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_scroll
+
+        scroll = map_tape_main_stat_scroll()
+
+        self.assertEqual((2067, 1190), scroll["main_stat_scroll_start"])
+        self.assertEqual((2067, 395), scroll["main_stat_scroll_end"])
+        self.assertEqual(
+            [
+                {
+                    "name": "main_stat_scroll_to_second_page",
+                    "from": (2067, 1190),
+                    "to": (2067, 395),
+                    "duration_ms": 500,
+                }
+            ],
+            scroll["scroll_sequence"],
+        )
+
+    def test_scales_main_stat_scroll_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_scroll
+
+        scroll = map_tape_main_stat_scroll(screen_size=(1280, 720))
+
+        self.assertEqual((1034, 595), scroll["main_stat_scroll_start"])
+        self.assertEqual((1034, 198), scroll["main_stat_scroll_end"])
+
 
 if __name__ == "__main__":
     unittest.main()

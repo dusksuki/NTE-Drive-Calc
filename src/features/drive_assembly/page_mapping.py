@@ -31,6 +31,10 @@ DEFAULT_TAPE_FILTER_QUALITY_CONTROLS = {
 DEFAULT_TAPE_FILTER_MAIN_STAT_CONTROLS = {
     "main_stat_expand": (2067.0, 1071.0),
 }
+DEFAULT_TAPE_MAIN_STAT_SCROLL = {
+    "main_stat_scroll_start": (2067.0, 1190.0),
+    "main_stat_scroll_end": (2067.0, 395.0),
+}
 TAPE_FILTER_QUALITY_ALIASES = {
     "blue": "quality_blue",
     "蓝色": "quality_blue",
@@ -178,6 +182,29 @@ def map_tape_filter_refinement(
     result["main_stat_expand"] = main_stat_controls["main_stat_expand"]
     sequence.append({"name": "main_stat_expand", "position": result["main_stat_expand"]})
     result["refinement_sequence"] = sequence
+    return result
+
+
+def map_tape_main_stat_scroll(
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+    duration_ms: int = 500,
+) -> dict[str, Any]:
+    """Return the drag action that scrolls main stat options to the second page."""
+
+    controls = _scale_controls(DEFAULT_TAPE_MAIN_STAT_SCROLL, screen_size, content_rect)
+    result: dict[str, Any] = {
+        "main_stat_scroll_start": controls["main_stat_scroll_start"],
+        "main_stat_scroll_end": controls["main_stat_scroll_end"],
+    }
+    result["scroll_sequence"] = [
+        {
+            "name": "main_stat_scroll_to_second_page",
+            "from": result["main_stat_scroll_start"],
+            "to": result["main_stat_scroll_end"],
+            "duration_ms": duration_ms,
+        }
+    ]
     return result
 
 
