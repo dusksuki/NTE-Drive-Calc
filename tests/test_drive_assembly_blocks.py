@@ -87,6 +87,39 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         self.assertEqual("custom-type", blocks[0]["drive_type"])
 
+    def test_uses_empty_top_left_anchor_for_trap_v_and_h_blocks(self):
+        from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
+
+        state = {
+            "角色A": {
+                "blueprint_layout": [
+                    ["0", "P", "0", "0", "0"],
+                    ["P", "0", "H", "H", "0"],
+                    ["0", "H", "H", "0", "V"],
+                    ["0", "0", "0", "V", "V"],
+                    ["0", "0", "0", "V", "0"],
+                ],
+                "equipped_drives": [
+                    {"uid": "prefix", "shape_id": "V_2"},
+                    {"uid": "trap-h", "shape_id": "Trap_4_H"},
+                    {"uid": "trap-v", "shape_id": "Trap_4_V"},
+                ],
+            }
+        }
+
+        blocks = extract_drive_blocks_from_state(state)
+        trap_h = blocks[1]
+        trap_v = blocks[2]
+
+        self.assertEqual("Trap_4_H", trap_h["drive_type"])
+        self.assertEqual((2, 2), trap_h["top_left"])
+        self.assertEqual(1, trap_h["left_count"])
+        self.assertEqual(1, trap_h["up_count"])
+        self.assertEqual("Trap_4_V", trap_v["drive_type"])
+        self.assertEqual((3, 4), trap_v["top_left"])
+        self.assertEqual(2, trap_v["left_count"])
+        self.assertEqual(1, trap_v["up_count"])
+
 
 if __name__ == "__main__":
     unittest.main()

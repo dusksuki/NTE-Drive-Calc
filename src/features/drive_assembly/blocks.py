@@ -39,12 +39,13 @@ def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[s
         drives = [drive for drive in role_state.get("equipped_drives", []) or [] if isinstance(drive, dict)]
         for block_index, matrix_name in enumerate(_matrix_names_in_scan_order(board)):
             cells = _cells_for_name(board, matrix_name)
-            top_left = min(cells, key=lambda cell: (cell[0], cell[1]))
+            drive_type = _drive_type_for(drives, block_index, matrix_name)
+            top_left = _top_left_for(cells, drive_type)
             block = {
                 "block_id": next_id,
                 "role_name": role_name,
                 "matrix_name": matrix_name,
-                "drive_type": _drive_type_for(drives, block_index, matrix_name),
+                "drive_type": drive_type,
                 "cells": cells,
                 "top_left": top_left,
                 "left_count": _occupied_left_count(board, top_left),
@@ -89,6 +90,17 @@ def _drive_type_for(drives: list[dict[str, Any]], block_index: int, matrix_name:
         if value:
             return str(value)
     return matrix_name
+
+
+def _top_left_for(cells: list[tuple[int, int]], drive_type: str) -> tuple[int, int]:
+    if _uses_empty_top_left_anchor(drive_type):
+        return (min(row for row, _col in cells), min(col for _row, col in cells))
+    return min(cells, key=lambda cell: (cell[0], cell[1]))
+
+
+def _uses_empty_top_left_anchor(drive_type: str) -> bool:
+    normalized = drive_type.upper()
+    return normalized in {"V", "H"} or normalized.endswith("_V") or normalized.endswith("_H")
 
 
 def _matrix_names_in_scan_order(board: list[list[str]]) -> list[str]:
