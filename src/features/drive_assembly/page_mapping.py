@@ -17,6 +17,29 @@ DEFAULT_PAGE_CONTROLS = {
 DEFAULT_TAPE_FILTER_CONTROLS = {
     "set_select": (2067.0, 393.0),
 }
+DEFAULT_TAPE_FILTER_STATUS_CONTROLS = {
+    "status_equipped": (1861.0, 618.0),
+    "status_locked": (2273.0, 618.0),
+    "status_discarded": (1861.0, 704.0),
+    "status_other": (2273.0, 704.0),
+}
+DEFAULT_TAPE_FILTER_QUALITY_CONTROLS = {
+    "quality_blue": (1861.0, 843.0),
+    "quality_purple": (2273.0, 843.0),
+    "quality_orange": (1861.0, 929.0),
+}
+DEFAULT_TAPE_FILTER_MAIN_STAT_CONTROLS = {
+    "main_stat_expand": (2067.0, 1071.0),
+}
+TAPE_FILTER_QUALITY_ALIASES = {
+    "blue": "quality_blue",
+    "蓝色": "quality_blue",
+    "purple": "quality_purple",
+    "紫色": "quality_purple",
+    "gold": "quality_orange",
+    "orange": "quality_orange",
+    "橙色": "quality_orange",
+}
 DEFAULT_TAPE_SET_DIALOG_CONTROLS = {
     "confirm_filter": (1564.0, 1186.0),
 }
@@ -128,6 +151,42 @@ def map_tape_set_selection(
         {"name": "confirm_filter", "position": result["confirm_filter"]},
     ]
     return result
+
+
+def map_tape_filter_refinement(
+    qualities: list[str] | tuple[str, ...],
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Return filter positions after the set has been selected."""
+
+    status_controls = _scale_controls(DEFAULT_TAPE_FILTER_STATUS_CONTROLS, screen_size, content_rect)
+    quality_controls = _scale_controls(DEFAULT_TAPE_FILTER_QUALITY_CONTROLS, screen_size, content_rect)
+    main_stat_controls = _scale_controls(DEFAULT_TAPE_FILTER_MAIN_STAT_CONTROLS, screen_size, content_rect)
+    result: dict[str, Any] = {}
+    for name in ("status_locked", "status_discarded", "status_other"):
+        result[name] = status_controls[name]
+    sequence = [
+        {"name": "status_locked", "position": result["status_locked"]},
+        {"name": "status_discarded", "position": result["status_discarded"]},
+        {"name": "status_other", "position": result["status_other"]},
+    ]
+    for quality in qualities:
+        control_name = _quality_control_name(quality)
+        result[control_name] = quality_controls[control_name]
+        sequence.append({"name": control_name, "quality": quality, "position": result[control_name]})
+    result["main_stat_expand"] = main_stat_controls["main_stat_expand"]
+    sequence.append({"name": "main_stat_expand", "position": result["main_stat_expand"]})
+    result["refinement_sequence"] = sequence
+    return result
+
+
+def _quality_control_name(quality: str) -> str:
+    normalized = str(quality).strip().lower()
+    if normalized not in TAPE_FILTER_QUALITY_ALIASES:
+        available = "、".join(["Blue/蓝色", "Purple/紫色", "Gold/Orange/橙色"])
+        raise ValueError(f"未知品质: {quality}。可用品质: {available}")
+    return TAPE_FILTER_QUALITY_ALIASES[normalized]
 
 
 def _scale_controls(

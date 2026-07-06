@@ -282,6 +282,45 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "未知套装"):
             map_tape_set_selection("不存在的套装")
 
+    def test_maps_tape_filter_status_quality_and_main_stat_controls(self):
+        from src.features.drive_assembly.page_mapping import map_tape_filter_refinement
+
+        controls = map_tape_filter_refinement(["Gold", "Purple"])
+
+        self.assertEqual((2273, 618), controls["status_locked"])
+        self.assertEqual((1861, 704), controls["status_discarded"])
+        self.assertEqual((2273, 704), controls["status_other"])
+        self.assertNotIn("status_equipped", [step["name"] for step in controls["refinement_sequence"]])
+        self.assertEqual((1861, 929), controls["quality_orange"])
+        self.assertEqual((2273, 843), controls["quality_purple"])
+        self.assertEqual((2067, 1071), controls["main_stat_expand"])
+        self.assertEqual(
+            [
+                {"name": "status_locked", "position": (2273, 618)},
+                {"name": "status_discarded", "position": (1861, 704)},
+                {"name": "status_other", "position": (2273, 704)},
+                {"name": "quality_orange", "quality": "Gold", "position": (1861, 929)},
+                {"name": "quality_purple", "quality": "Purple", "position": (2273, 843)},
+                {"name": "main_stat_expand", "position": (2067, 1071)},
+            ],
+            controls["refinement_sequence"],
+        )
+
+    def test_scales_tape_filter_refinement_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_tape_filter_refinement
+
+        controls = map_tape_filter_refinement(["橙色"], screen_size=(1280, 720))
+
+        self.assertEqual((1137, 309), controls["status_locked"])
+        self.assertEqual((931, 465), controls["quality_orange"])
+        self.assertEqual((1034, 536), controls["main_stat_expand"])
+
+    def test_rejects_unknown_tape_filter_quality(self):
+        from src.features.drive_assembly.page_mapping import map_tape_filter_refinement
+
+        with self.assertRaisesRegex(ValueError, "未知品质"):
+            map_tape_filter_refinement(["红色"])
+
 
 if __name__ == "__main__":
     unittest.main()
