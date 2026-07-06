@@ -160,8 +160,10 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         mapped = map_blocks_to_page(blocks)
 
+        self.assertEqual((1.333333, 2.333333), mapped[0]["shape_centroid"])
         self.assertEqual((1.333333, 2.333333), mapped[0]["grid_centroid"])
         self.assertEqual((1205, 393), mapped[0]["pixel_position"])
+        self.assertEqual({"label": "1", "position": (1205, 393)}, mapped[0]["centroid_marker"])
         self.assertEqual((1034, 315), mapped[0]["board_origin"])
         self.assertEqual((93, 93), mapped[0]["cell_size"])
 

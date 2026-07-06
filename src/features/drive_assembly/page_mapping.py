@@ -84,9 +84,12 @@ def _fit_content_rect(target_width: int, target_height: int, base_size: tuple[in
 def _map_block_to_page(block: dict[str, Any], calibration: PageCalibration) -> dict[str, Any]:
     cells = _cells(block)
     centroid = _grid_centroid(cells)
+    pixel_position = _pixel_for_centroid(centroid, calibration)
     mapped = dict(block)
+    mapped["shape_centroid"] = centroid
     mapped["grid_centroid"] = centroid
-    mapped["pixel_position"] = _pixel_for_centroid(centroid, calibration)
+    mapped["pixel_position"] = pixel_position
+    mapped["centroid_marker"] = {"label": str(block.get("block_id", "")), "position": pixel_position}
     mapped["board_origin"] = _round_pair(calibration.board_origin)
     mapped["cell_size"] = _clean_pair(calibration.cell_size)
     return mapped
@@ -100,6 +103,7 @@ def _cells(block: dict[str, Any]) -> list[tuple[int, int]]:
 def _grid_centroid(cells: list[tuple[int, int]]) -> tuple[float, float]:
     if not cells:
         raise ValueError("assembly block has no cells")
+    # The centroid of equal-sized occupied grid squares is the average of their centers.
     row = sum(cell[0] for cell in cells) / len(cells)
     col = sum(cell[1] for cell in cells) / len(cells)
     return (round(row, 6), round(col, 6))
