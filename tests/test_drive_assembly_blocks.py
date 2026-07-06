@@ -13,6 +13,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         state = {
             "角色A": {
+                "blueprint_priority": 7,
                 "blueprint_layout": [
                     ["0", "A", "A", "XX", "C"],
                     ["B", "A", "0", "C", "C"],
@@ -48,6 +49,8 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual(1, blocks[3]["left_count"])
         self.assertEqual(1, blocks[3]["up_count"])
         self.assertEqual("drive-d", blocks[3]["drive"]["uid"])
+        self.assertEqual("角色A", blocks[0]["blueprint_role_name"])
+        self.assertEqual(7, blocks[0]["blueprint_priority"])
         self.assertEqual("H_2", blocks[0]["drive_type"])
         self.assertEqual("S_4", blocks[3]["drive_type"])
 
@@ -86,6 +89,27 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         blocks = extract_drive_blocks_from_state(state)
 
         self.assertEqual("custom-type", blocks[0]["drive_type"])
+
+    def test_reads_blueprint_priority_from_compatible_saved_fields(self):
+        from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
+
+        state = {
+            "角色A": {
+                "priority": 2,
+                "blueprint_layout": [["A"]],
+                "equipped_drives": [{"uid": "drive-a"}],
+            },
+            "角色B": {
+                "sort_priority": 5,
+                "blueprint_layout": [["B"]],
+                "equipped_drives": [{"uid": "drive-b"}],
+            },
+        }
+
+        blocks = extract_drive_blocks_from_state(state)
+
+        self.assertEqual(["角色A", "角色B"], [block["blueprint_role_name"] for block in blocks])
+        self.assertEqual([2, 5], [block["blueprint_priority"] for block in blocks])
 
     def test_uses_empty_top_left_anchor_for_trap_v_and_h_blocks(self):
         from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
