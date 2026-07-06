@@ -14,6 +14,9 @@ DEFAULT_PAGE_CONTROLS = {
     "tape_tab": (240.0, 309.0),
     "filter_button": (111.0, 1347.0),
 }
+DEFAULT_TAPE_FILTER_CONTROLS = {
+    "set_select": (2067.0, 393.0),
+}
 
 
 @dataclass(frozen=True)
@@ -62,18 +65,39 @@ def map_page_controls(
 ) -> dict[str, Any]:
     """Return page control pixel positions for opening tape filters."""
 
-    left, top, content_width, content_height = _content_rect_for(screen_size, REFERENCE_SCREEN_SIZE, content_rect)
-    scale_x = content_width / REFERENCE_SCREEN_SIZE[0]
-    scale_y = content_height / REFERENCE_SCREEN_SIZE[1]
-    controls = {
-        name: (_round_half_up(left + x * scale_x), _round_half_up(top + y * scale_y))
-        for name, (x, y) in DEFAULT_PAGE_CONTROLS.items()
-    }
+    controls = _scale_controls(DEFAULT_PAGE_CONTROLS, screen_size, content_rect)
     controls["click_sequence"] = [
         {"name": "tape_tab", "position": controls["tape_tab"]},
         {"name": "filter_button", "position": controls["filter_button"]},
     ]
     return controls
+
+
+def map_tape_filter_controls(
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Return tape filter panel positions for choosing the required set."""
+
+    controls = _scale_controls(DEFAULT_TAPE_FILTER_CONTROLS, screen_size, content_rect)
+    controls["set_filter_sequence"] = [
+        {"name": "set_select", "position": controls["set_select"]},
+    ]
+    return controls
+
+
+def _scale_controls(
+    controls: dict[str, tuple[float, float]],
+    screen_size: tuple[int, int] | None,
+    content_rect: tuple[int, int, int, int] | None,
+) -> dict[str, tuple[int, int]]:
+    left, top, content_width, content_height = _content_rect_for(screen_size, REFERENCE_SCREEN_SIZE, content_rect)
+    scale_x = content_width / REFERENCE_SCREEN_SIZE[0]
+    scale_y = content_height / REFERENCE_SCREEN_SIZE[1]
+    return {
+        name: (_round_half_up(left + x * scale_x), _round_half_up(top + y * scale_y))
+        for name, (x, y) in controls.items()
+    }
 
 
 def _content_rect_for(

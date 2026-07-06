@@ -212,6 +212,24 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual((120, 155), controls["tape_tab"])
         self.assertEqual((56, 674), controls["filter_button"])
 
+    def test_maps_set_filter_select_control(self):
+        from src.features.drive_assembly.page_mapping import map_tape_filter_controls
+
+        controls = map_tape_filter_controls()
+
+        self.assertEqual((2067, 393), controls["set_select"])
+        self.assertEqual(
+            [{"name": "set_select", "position": (2067, 393)}],
+            controls["set_filter_sequence"],
+        )
+
+    def test_scales_set_filter_select_control_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_tape_filter_controls
+
+        controls = map_tape_filter_controls(screen_size=(1280, 720))
+
+        self.assertEqual((1034, 197), controls["set_select"])
+
 
 if __name__ == "__main__":
     unittest.main()
