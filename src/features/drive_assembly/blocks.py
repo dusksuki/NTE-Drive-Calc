@@ -85,6 +85,9 @@ def _is_occupied(cell: str) -> bool:
 
 
 def _blueprint_priority_for(role_state: dict[str, Any]) -> Any:
+    for key in ("total_score", "score", "blueprint_score"):
+        if key in role_state:
+            return role_state.get(key)
     for key in ("blueprint_priority", "priority", "sort_priority"):
         if key in role_state:
             return role_state.get(key)
