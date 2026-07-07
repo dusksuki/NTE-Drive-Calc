@@ -88,6 +88,7 @@ def extract_tape_filters_from_state(state: dict[str, Any] | None) -> list[dict[s
                 "blueprint_role_name": role_name,
                 "set_name": set_name,
                 "main_stat": main_stat,
+                "sub_stats": _tape_sub_stat_names(tape.get("sub_stats")),
                 "quality": str(tape.get("quality") or "Gold"),
                 "tape": tape,
             }
@@ -99,6 +100,14 @@ def _tape_main_stat_name(main_stats: Any) -> str:
     if isinstance(main_stats, dict):
         return str(next(iter(main_stats.keys()), "")).strip()
     return str(main_stats or "").strip()
+
+
+def _tape_sub_stat_names(sub_stats: Any) -> list[str]:
+    if isinstance(sub_stats, dict):
+        return [str(name).strip() for name in sub_stats.keys() if str(name).strip()]
+    if isinstance(sub_stats, list):
+        return [str(name).strip() for name in sub_stats if str(name).strip()]
+    return []
 
 
 def _normalized_board(raw_board: Any) -> list[list[str]]:

@@ -86,6 +86,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
                     "uid": "tape-a",
                     "set_name": "迪亚波罗斯",
                     "main_stats": {"攻击力百分比": 30.0},
+                    "sub_stats": {"暴击率%": 10.0, "攻击力%": 12.5},
                     "quality": "Gold",
                 }
             }
@@ -100,6 +101,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
                     "blueprint_role_name": "角色A",
                     "set_name": "迪亚波罗斯",
                     "main_stat": "攻击力百分比",
+                    "sub_stats": ["暴击率%", "攻击力%"],
                     "quality": "Gold",
                     "tape": state["角色A"]["equipped_tape"],
                 }
@@ -115,6 +117,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
                 "equipped_tape": {
                     "set_name": "森林萤火之心",
                     "main_stats": "暴击率",
+                    "sub_stats": {"暴击伤害%": 20.0},
                     "quality": "Purple",
                 }
             }
@@ -127,6 +130,7 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         self.assertEqual("森林萤火之心", filters[0]["set_name"])
         self.assertEqual("暴击率", filters[0]["main_stat"])
+        self.assertEqual(["暴击伤害%"], filters[0]["sub_stats"])
         self.assertEqual("Purple", filters[0]["quality"])
 
     def test_prefers_saved_drive_type_field_when_present(self):
@@ -458,6 +462,49 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "未知卡带主词条"):
             map_tape_main_stat_selection("不存在词条")
+
+    def test_maps_scroll_to_bottom_and_open_sub_stat_filter(self):
+        from src.features.drive_assembly.page_mapping import map_tape_sub_stat_filter_entry
+
+        entry = map_tape_sub_stat_filter_entry()
+
+        self.assertEqual((2067, 1190), entry["sub_stat_scroll_start"])
+        self.assertEqual((2067, 395), entry["sub_stat_scroll_end"])
+        self.assertEqual((2067, 1226), entry["sub_stat_expand"])
+        self.assertEqual(4, len(entry["entry_sequence"]))
+        self.assertEqual(
+            [
+                {
+                    "name": "sub_stat_scroll_to_bottom",
+                    "from": (2067, 1190),
+                    "to": (2067, 395),
+                    "duration_ms": 500,
+                },
+                {
+                    "name": "sub_stat_scroll_to_bottom",
+                    "from": (2067, 1190),
+                    "to": (2067, 395),
+                    "duration_ms": 500,
+                },
+                {
+                    "name": "sub_stat_scroll_to_bottom",
+                    "from": (2067, 1190),
+                    "to": (2067, 395),
+                    "duration_ms": 500,
+                },
+                {"name": "sub_stat_expand", "position": (2067, 1226)},
+            ],
+            entry["entry_sequence"],
+        )
+
+    def test_scales_sub_stat_filter_entry_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_tape_sub_stat_filter_entry
+
+        entry = map_tape_sub_stat_filter_entry(screen_size=(1280, 720))
+
+        self.assertEqual((1034, 595), entry["sub_stat_scroll_start"])
+        self.assertEqual((1034, 198), entry["sub_stat_scroll_end"])
+        self.assertEqual((1034, 613), entry["sub_stat_expand"])
 
 
 if __name__ == "__main__":

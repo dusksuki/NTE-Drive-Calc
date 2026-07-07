@@ -35,6 +35,11 @@ DEFAULT_TAPE_MAIN_STAT_SCROLL = {
     "main_stat_scroll_start": (2067.0, 1190.0),
     "main_stat_scroll_end": (2067.0, 395.0),
 }
+DEFAULT_TAPE_SUB_STAT_FILTER_ENTRY = {
+    "sub_stat_scroll_start": (2067.0, 1190.0),
+    "sub_stat_scroll_end": (2067.0, 395.0),
+    "sub_stat_expand": (2067.0, 1226.0),
+}
 DEFAULT_TAPE_MAIN_STAT_OPTIONS = {
     "生命值百分比": (1861.0, 485.0),
     "攻击力百分比": (2273.0, 485.0),
@@ -246,6 +251,34 @@ def map_tape_main_stat_selection(
     result["selection_sequence"] = [
         {"name": "main_stat_option", "main_stat": normalized, "position": result["main_stat_option"]}
     ]
+    return result
+
+
+def map_tape_sub_stat_filter_entry(
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+    scroll_count: int = 3,
+    duration_ms: int = 500,
+) -> dict[str, Any]:
+    """Return drag actions for reaching and opening the tape sub-stat filter."""
+
+    controls = _scale_controls(DEFAULT_TAPE_SUB_STAT_FILTER_ENTRY, screen_size, content_rect)
+    result: dict[str, Any] = {
+        "sub_stat_scroll_start": controls["sub_stat_scroll_start"],
+        "sub_stat_scroll_end": controls["sub_stat_scroll_end"],
+        "sub_stat_expand": controls["sub_stat_expand"],
+    }
+    sequence: list[dict[str, Any]] = [
+        {
+            "name": "sub_stat_scroll_to_bottom",
+            "from": result["sub_stat_scroll_start"],
+            "to": result["sub_stat_scroll_end"],
+            "duration_ms": duration_ms,
+        }
+        for _index in range(scroll_count)
+    ]
+    sequence.append({"name": "sub_stat_expand", "position": result["sub_stat_expand"]})
+    result["entry_sequence"] = sequence
     return result
 
 
