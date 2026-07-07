@@ -20,6 +20,15 @@ def load_drive_blocks(equipped_state_path: str | Path) -> list[dict[str, Any]]:
     return extract_drive_blocks_from_state(state)
 
 
+def load_tape_filters(equipped_state_path: str | Path) -> list[dict[str, Any]]:
+    """Read an equipped_state JSON file and return tape filter requirements."""
+
+    path = Path(equipped_state_path)
+    with open(path, "r", encoding="utf-8") as file:
+        state = json.load(file)
+    return extract_tape_filters_from_state(state)
+
+
 def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Return numbered drive blocks from saved role blueprint layouts.
 
@@ -57,6 +66,39 @@ def extract_drive_blocks_from_state(state: dict[str, Any] | None) -> list[dict[s
             blocks.append(block)
             next_id += 1
     return blocks
+
+
+def extract_tape_filters_from_state(state: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Return tape set/main-stat/quality filters from saved role blueprints."""
+
+    filters: list[dict[str, Any]] = []
+    for role_name, role_state in (state or {}).items():
+        if not isinstance(role_state, dict):
+            continue
+        tape = role_state.get("equipped_tape") or role_state.get("tape")
+        if not isinstance(tape, dict):
+            continue
+        set_name = str(tape.get("set_name") or tape.get("display_name") or "").strip()
+        main_stat = _tape_main_stat_name(tape.get("main_stats"))
+        if not set_name or not main_stat:
+            continue
+        filters.append(
+            {
+                "role_name": role_name,
+                "blueprint_role_name": role_name,
+                "set_name": set_name,
+                "main_stat": main_stat,
+                "quality": str(tape.get("quality") or "Gold"),
+                "tape": tape,
+            }
+        )
+    return filters
+
+
+def _tape_main_stat_name(main_stats: Any) -> str:
+    if isinstance(main_stats, dict):
+        return str(next(iter(main_stats.keys()), "")).strip()
+    return str(main_stats or "").strip()
 
 
 def _normalized_board(raw_board: Any) -> list[list[str]]:

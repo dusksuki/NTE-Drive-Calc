@@ -35,6 +35,28 @@ DEFAULT_TAPE_MAIN_STAT_SCROLL = {
     "main_stat_scroll_start": (2067.0, 1190.0),
     "main_stat_scroll_end": (2067.0, 395.0),
 }
+DEFAULT_TAPE_MAIN_STAT_OPTIONS = {
+    "生命值百分比": (1861.0, 485.0),
+    "攻击力百分比": (2273.0, 485.0),
+    "防御力百分比": (1861.0, 570.0),
+    "暴击率": (2273.0, 570.0),
+    "暴击伤害": (1861.0, 656.0),
+    "环合强度": (2273.0, 656.0),
+    "倾陷强度": (1861.0, 742.0),
+    "治疗加成": (2273.0, 742.0),
+    "光属性异能伤害增强": (1861.0, 828.0),
+    "灵属性异能伤害增强": (2273.0, 828.0),
+    "咒属性异能伤害增强": (1861.0, 914.0),
+    "暗属性异能伤害增强": (2273.0, 914.0),
+    "魂属性异能伤害增强": (1861.0, 999.0),
+    "相属性异能伤害增强": (2273.0, 999.0),
+    "心灵伤害增强": (1861.0, 1085.0),
+}
+TAPE_MAIN_STAT_ALIASES = {
+    "生命值%": "生命值百分比",
+    "攻击力%": "攻击力百分比",
+    "防御力%": "防御力百分比",
+}
 TAPE_FILTER_QUALITY_ALIASES = {
     "blue": "quality_blue",
     "蓝色": "quality_blue",
@@ -208,12 +230,40 @@ def map_tape_main_stat_scroll(
     return result
 
 
+def map_tape_main_stat_selection(
+    main_stat: str,
+    screen_size: tuple[int, int] | None = None,
+    content_rect: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
+    """Return the click position for the tape main stat required by the blueprint."""
+
+    normalized = _normalize_tape_main_stat(main_stat)
+    controls = _scale_controls({normalized: DEFAULT_TAPE_MAIN_STAT_OPTIONS[normalized]}, screen_size, content_rect)
+    result: dict[str, Any] = {
+        "main_stat": normalized,
+        "main_stat_option": controls[normalized],
+    }
+    result["selection_sequence"] = [
+        {"name": "main_stat_option", "main_stat": normalized, "position": result["main_stat_option"]}
+    ]
+    return result
+
+
 def _quality_control_name(quality: str) -> str:
     normalized = str(quality).strip().lower()
     if normalized not in TAPE_FILTER_QUALITY_ALIASES:
         available = "、".join(["Blue/蓝色", "Purple/紫色", "Gold/Orange/橙色"])
         raise ValueError(f"未知品质: {quality}。可用品质: {available}")
     return TAPE_FILTER_QUALITY_ALIASES[normalized]
+
+
+def _normalize_tape_main_stat(main_stat: str) -> str:
+    normalized = str(main_stat).strip()
+    normalized = TAPE_MAIN_STAT_ALIASES.get(normalized, normalized)
+    if normalized not in DEFAULT_TAPE_MAIN_STAT_OPTIONS:
+        available = "、".join(DEFAULT_TAPE_MAIN_STAT_OPTIONS)
+        raise ValueError(f"未知卡带主词条: {main_stat}。可用主词条: {available}")
+    return normalized
 
 
 def _scale_controls(

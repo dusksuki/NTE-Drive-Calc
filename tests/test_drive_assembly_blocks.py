@@ -77,6 +77,58 @@ class DriveAssemblyBlockTests(unittest.TestCase):
         self.assertEqual(1, blocks[2]["up_count"])
         self.assertEqual("Y", blocks[2]["drive_type"])
 
+    def test_extracts_tape_filter_from_equipped_state_blueprint(self):
+        from src.features.drive_assembly.blocks import extract_tape_filters_from_state
+
+        state = {
+            "角色A": {
+                "equipped_tape": {
+                    "uid": "tape-a",
+                    "set_name": "迪亚波罗斯",
+                    "main_stats": {"攻击力百分比": 30.0},
+                    "quality": "Gold",
+                }
+            }
+        }
+
+        filters = extract_tape_filters_from_state(state)
+
+        self.assertEqual(
+            [
+                {
+                    "role_name": "角色A",
+                    "blueprint_role_name": "角色A",
+                    "set_name": "迪亚波罗斯",
+                    "main_stat": "攻击力百分比",
+                    "quality": "Gold",
+                    "tape": state["角色A"]["equipped_tape"],
+                }
+            ],
+            filters,
+        )
+
+    def test_loads_tape_filters_from_equipped_state_file(self):
+        from src.features.drive_assembly.blocks import load_tape_filters
+
+        state = {
+            "角色A": {
+                "equipped_tape": {
+                    "set_name": "森林萤火之心",
+                    "main_stats": "暴击率",
+                    "quality": "Purple",
+                }
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "equipped_state.json"
+            path.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+
+            filters = load_tape_filters(path)
+
+        self.assertEqual("森林萤火之心", filters[0]["set_name"])
+        self.assertEqual("暴击率", filters[0]["main_stat"])
+        self.assertEqual("Purple", filters[0]["quality"])
+
     def test_prefers_saved_drive_type_field_when_present(self):
         from src.features.drive_assembly.blocks import extract_drive_blocks_from_state
 
@@ -347,6 +399,65 @@ class DriveAssemblyBlockTests(unittest.TestCase):
 
         self.assertEqual((1034, 595), scroll["main_stat_scroll_start"])
         self.assertEqual((1034, 198), scroll["main_stat_scroll_end"])
+
+    def test_maps_tape_main_stat_selection_from_blueprint_stat(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_selection
+
+        selection = map_tape_main_stat_selection("攻击力百分比")
+
+        self.assertEqual((2273, 485), selection["main_stat_option"])
+        self.assertEqual("攻击力百分比", selection["main_stat"])
+        self.assertEqual(
+            [{"name": "main_stat_option", "main_stat": "攻击力百分比", "position": (2273, 485)}],
+            selection["selection_sequence"],
+        )
+
+    def test_maps_second_page_tape_main_stat_options(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_selection
+
+        expected = {
+            "生命值百分比": (1861, 485),
+            "攻击力百分比": (2273, 485),
+            "防御力百分比": (1861, 570),
+            "暴击率": (2273, 570),
+            "暴击伤害": (1861, 656),
+            "环合强度": (2273, 656),
+            "倾陷强度": (1861, 742),
+            "治疗加成": (2273, 742),
+            "光属性异能伤害增强": (1861, 828),
+            "灵属性异能伤害增强": (2273, 828),
+            "咒属性异能伤害增强": (1861, 914),
+            "暗属性异能伤害增强": (2273, 914),
+            "魂属性异能伤害增强": (1861, 999),
+            "相属性异能伤害增强": (2273, 999),
+            "心灵伤害增强": (1861, 1085),
+        }
+
+        self.assertEqual(
+            expected,
+            {main_stat: map_tape_main_stat_selection(main_stat)["main_stat_option"] for main_stat in expected},
+        )
+
+    def test_accepts_percent_symbol_tape_main_stat_aliases(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_selection
+
+        selection = map_tape_main_stat_selection("攻击力%")
+
+        self.assertEqual("攻击力百分比", selection["main_stat"])
+        self.assertEqual((2273, 485), selection["main_stat_option"])
+
+    def test_scales_tape_main_stat_selection_to_other_screens(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_selection
+
+        selection = map_tape_main_stat_selection("暴击率", screen_size=(1280, 720))
+
+        self.assertEqual((1137, 285), selection["main_stat_option"])
+
+    def test_rejects_unknown_tape_main_stat_selection(self):
+        from src.features.drive_assembly.page_mapping import map_tape_main_stat_selection
+
+        with self.assertRaisesRegex(ValueError, "未知卡带主词条"):
+            map_tape_main_stat_selection("不存在词条")
 
 
 if __name__ == "__main__":
